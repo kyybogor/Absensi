@@ -18,6 +18,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Seeder akun superadmin awal
+        User::updateOrCreate(
+            ['username' => 'superadmin'],
+            [
+                'name' => 'Super Administrator',
+                'email' => 'superadmin@absensi.test',
+                'password' => Hash::make('password123'),
+                'role' => Role::Superadmin,
+            ],
+        );
+
         // Seeder akun admin awal
         User::updateOrCreate(
             ['username' => 'admin'],

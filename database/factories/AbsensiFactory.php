@@ -52,4 +52,17 @@ class AbsensiFactory extends Factory
             'keterangan' => $keterangan,
         ]);
     }
+
+    /**
+     * Set status sakit.
+     */
+    public function sakit(?string $keterangan = 'Sakit', ?string $buktiSakit = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => StatusAbsensi::Sakit,
+            'telat_menit' => 0,
+            'keterangan' => $keterangan,
+            'bukti_sakit' => $buktiSakit,
+        ]);
+    }
 }

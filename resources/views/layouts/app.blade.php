@@ -45,8 +45,12 @@
                             Rekap Absensi
                         </a>
 
-                        @if (auth()->user()->isAdmin())
+                        @if (auth()->user()->isSuperadmin())
                             <span class="text-[#BDB4A3]">/</span>
+                            <a href="{{ route('karyawan.index') }}"
+                               class="py-1 transition border-b-2 {{ request()->routeIs('karyawan.*') ? 'border-[#1F3D2B] text-[#1F3D2B] font-semibold' : 'border-transparent text-[#57574E] hover:text-[#1B1B18]' }}">
+                                Master Karyawan
+                            </a>
                             <a href="{{ route('users.index') }}"
                                class="py-1 transition border-b-2 {{ request()->routeIs('users.*') ? 'border-[#1F3D2B] text-[#1F3D2B] font-semibold' : 'border-transparent text-[#57574E] hover:text-[#1B1B18]' }}">
                                 Tambah Akun
@@ -85,7 +89,10 @@
                         <a href="{{ route('rekap.index') }}" class="{{ request()->routeIs('rekap.*') ? 'text-[#1F3D2B] font-bold underline' : 'text-[#57574E]' }}">
                             Rekap
                         </a>
-                        @if (auth()->user()->isAdmin())
+                        @if (auth()->user()->isSuperadmin())
+                            <a href="{{ route('karyawan.index') }}" class="{{ request()->routeIs('karyawan.*') ? 'text-[#1F3D2B] font-bold underline' : 'text-[#57574E]' }}">
+                                Karyawan
+                            </a>
                             <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'text-[#1F3D2B] font-bold underline' : 'text-[#57574E]' }}">
                                 Akun
                             </a>

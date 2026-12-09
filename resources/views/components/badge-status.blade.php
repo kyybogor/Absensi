@@ -11,6 +11,10 @@
     <span class="inline-flex items-center px-2 py-0.5 text-xs font-mono font-medium tracking-wide uppercase border border-[#2B527E] text-[#2B527E] bg-[#EAF0F8] rounded-[2px]">
         {{ $label }}
     </span>
+@elseif ($statusEnum?->isSakit())
+    <span class="inline-flex items-center px-2 py-0.5 text-xs font-mono font-medium tracking-wide uppercase border border-[#9A5B13] text-[#9A5B13] bg-[#FDF3E7] rounded-[2px]">
+        {{ $label }}
+    </span>
 @elseif ($statusEnum?->isTelat())
     <span class="inline-flex items-center px-2 py-0.5 text-xs font-mono font-medium tracking-wide uppercase border border-[#C2542D] text-[#C2542D] bg-[#FBECE7] rounded-[2px]">
         {{ $label }}

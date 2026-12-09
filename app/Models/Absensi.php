@@ -39,6 +39,7 @@ class Absensi extends Model
         'status',
         'telat_menit',
         'keterangan',
+        'bukti_sakit',
     ];
 
     /**
@@ -60,7 +61,11 @@ class Absensi extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withDefault([
+            'name' => 'Karyawan (Dihapus)',
+            'username' => 'dihapus',
+            'email' => null,
+        ]);
     }
 
     /**
@@ -81,6 +86,24 @@ class Absensi extends Model
         return Attribute::make(
             get: fn (): ?string => $this->foto_pulang ? Storage::disk('public')->url($this->foto_pulang) : null,
         );
+    }
+
+    /**
+     * URL publik untuk file bukti surat sakit.
+     */
+    protected function buktiSakitUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->bukti_sakit ? Storage::disk('public')->url($this->bukti_sakit) : null,
+        );
+    }
+
+    /**
+     * Cek apakah bukti surat sakit berformat PDF.
+     */
+    public function isBuktiSakitPdf(): bool
+    {
+        return $this->bukti_sakit !== null && str_ends_with(strtolower($this->bukti_sakit), '.pdf');
     }
 
     /**
@@ -130,12 +153,44 @@ class Absensi extends Model
                     return 'Izin';
                 }
 
+                if ($this->status === StatusAbsensi::Sakit) {
+                    return 'Sakit';
+                }
+
                 if ($this->status !== StatusAbsensi::Telat || $this->telat_menit <= 0) {
                     return 'Tepat waktu';
                 }
 
                 return static::formatMenit($this->telat_menit);
             },
+        );
+    }
+
+    /**
+     * Hitung menit lembur dari jam pulang (dimulai dari jam 18:00 ke atas).
+     */
+    public static function hitungMenitLemburDariJam(?string $jamPulang, string $jamMulaiLembur = '18:00:00'): int
+    {
+        if (! $jamPulang) {
+            return 0;
+        }
+
+        [$jamKeluar, $menitKeluar] = array_map('intval', array_pad(explode(':', $jamPulang), 2, 0));
+        [$jamMulai, $menitMulai] = array_map('intval', array_pad(explode(':', $jamMulaiLembur), 2, 0));
+
+        $totalMenitKeluar = ($jamKeluar * 60) + $menitKeluar;
+        $totalMenitMulai = ($jamMulai * 60) + $menitMulai;
+
+        return max(0, $totalMenitKeluar - $totalMenitMulai);
+    }
+
+    /**
+     * Atribut menit lembur pada catatan absensi ini.
+     */
+    protected function menitLembur(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): int => static::hitungMenitLemburDariJam($this->jam_pulang),
         );
     }
 

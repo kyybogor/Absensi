@@ -15,8 +15,8 @@ class EnsureUserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->isAdmin()) {
-            abort(Response::HTTP_FORBIDDEN, 'Akses ditolak. Halaman ini hanya untuk administrator.');
+        if (! $request->user() || ! $request->user()->bisaKelolaAbsensi()) {
+            abort(Response::HTTP_FORBIDDEN, 'Akses ditolak. Halaman ini hanya untuk admin atau superadmin.');
         }
 
         return $next($request);

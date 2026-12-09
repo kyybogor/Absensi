@@ -34,7 +34,7 @@
                 </h1>
                 <p class="text-xs text-[#57574E] mt-1">
                     @if ($isAdmin)
-                        Menampilkan rekaman seluruh karyawan terdaftar dalam sistem. Admin berwenang menentukan dan mengubah status izin kehadiran.
+                        Menampilkan rekaman seluruh karyawan terdaftar dalam sistem serta absensi Anda. Admin berwenang mengatur status izin, sakit, tepat waktu, maupun telat.
                     @else
                         Menampilkan rekaman riwayat absensi pribadi Anda.
                     @endif
@@ -49,14 +49,14 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
                         </svg>
-                        <span>Catat Izin Karyawan</span>
+                        <span>Catat Izin / Sakit</span>
                     </button>
                 </div>
             @endif
         </div>
 
-        {{-- Ringkasan Statistik (4 Metrik Ledger: Hadir, Izin, Telat, Total Keterlambatan Disusun 1 Baris di Layar Lebar, 2x2 di HP) --}}
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
+        {{-- Ringkasan Statistik (5 Metrik Ledger: Hadir, Izin, Sakit, Telat, Total Keterlambatan) --}}
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 md:gap-4">
             {{-- Jumlah Hadir --}}
             <div class="bg-[#FAF7F2] border border-[#DDD5C7] p-3 sm:p-4 rounded-[2px]">
                 <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#57574E] block mb-1">
@@ -79,6 +79,17 @@
                 </div>
             </div>
 
+            {{-- Jumlah Sakit --}}
+            <div class="bg-[#FAF7F2] border border-[#DDD5C7] p-3 sm:p-4 rounded-[2px]">
+                <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#57574E] block mb-1">
+                    Jumlah Sakit
+                </span>
+                <div class="font-mono text-xl sm:text-2xl lg:text-3xl font-bold {{ ($ringkasan['total_sakit'] ?? 0) > 0 ? 'text-[#9A5B13]' : 'text-[#57574E]' }}">
+                    {{ $ringkasan['total_sakit'] ?? 0 }}
+                    <span class="text-xs font-normal text-[#57574E]">hari</span>
+                </div>
+            </div>
+
             {{-- Jumlah Telat --}}
             <div class="bg-[#FAF7F2] border border-[#DDD5C7] p-3 sm:p-4 rounded-[2px]">
                 <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#57574E] block mb-1">
@@ -91,7 +102,7 @@
             </div>
 
             {{-- Total Keterlambatan --}}
-            <div class="bg-[#FAF7F2] border border-[#DDD5C7] p-3 sm:p-4 rounded-[2px]">
+            <div class="col-span-2 sm:col-span-1 bg-[#FAF7F2] border border-[#DDD5C7] p-3 sm:p-4 rounded-[2px]">
                 <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#57574E] block mb-1">
                     Total Keterlambatan
                 </span>
@@ -177,6 +188,7 @@
                             <th class="py-3 px-4 font-semibold">Status</th>
                             <th class="py-3 px-4 font-semibold">Keterlambatan</th>
                             <th class="py-3 px-4 font-semibold text-center">Foto Bukti</th>
+                            <th class="py-3 px-4 font-semibold">Info</th>
                             @if ($isAdmin)
                                 <th class="py-3 px-4 font-semibold text-center">Kelola</th>
                             @endif
@@ -195,8 +207,8 @@
 
                                 {{-- Nama Karyawan --}}
                                 <td class="py-3.5 px-4 text-[#1B1B18]">
-                                    <span class="font-medium block">{{ $item->user->name }}</span>
-                                    <span class="font-mono text-[10px] text-[#57574E] block">{{ $item->user->email ?? ('@' . ($item->user->username ?? '')) }}</span>
+                                    <span class="font-medium block">{{ $item->user?->name ?? 'Karyawan (Dihapus)' }}</span>
+                                    <span class="font-mono text-[10px] text-[#57574E] block">{{ $item->user?->email ?? ($item->user?->username ? '@' . $item->user->username : '—') }}</span>
                                 </td>
 
                                 {{-- Jam Masuk --}}
@@ -206,6 +218,8 @@
                                         <span class="text-[10px] text-[#57574E]">WIB</span>
                                     @elseif ($item->status->isIzin())
                                         <span class="text-[11px] text-[#2B527E] font-mono font-medium">— (Izin)</span>
+                                    @elseif ($item->status->isSakit())
+                                        <span class="text-[11px] text-[#9A5B13] font-mono font-medium">— (Sakit)</span>
                                     @else
                                         <span class="text-[11px] text-[#8E8B82] font-mono italic">—</span>
                                     @endif
@@ -218,25 +232,24 @@
                                         <span class="text-[10px] text-[#57574E]">WIB</span>
                                     @elseif ($item->status->isIzin())
                                         <span class="text-[11px] text-[#2B527E] font-mono font-medium">— (Izin)</span>
+                                    @elseif ($item->status->isSakit())
+                                        <span class="text-[11px] text-[#9A5B13] font-mono font-medium">— (Sakit)</span>
                                     @else
                                         <span class="text-[11px] text-[#8E8B82] font-mono italic">Belum pulang</span>
                                     @endif
                                 </td>
 
-                                {{-- Status & Keterangan --}}
+                                {{-- Status --}}
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <x-badge-status :status="$item->status" />
-                                    @if ($item->keterangan)
-                                        <span class="block text-[10px] font-mono text-[#57574E] mt-0.5 truncate max-w-[150px]" title="{{ $item->keterangan }}">
-                                            Ket: {{ $item->keterangan }}
-                                        </span>
-                                    @endif
                                 </td>
 
                                 {{-- Keterlambatan --}}
                                 <td class="py-3.5 px-4 font-mono whitespace-nowrap">
                                     @if ($item->status->isIzin())
                                         <span class="text-[#2B527E] font-medium">— (Izin)</span>
+                                    @elseif ($item->status->isSakit())
+                                        <span class="text-[#9A5B13] font-medium">— (Sakit)</span>
                                     @elseif ($item->status->isTelat())
                                         <span class="text-[#C2542D] font-medium">+{{ $item->keterlambatan_format }}</span>
                                     @else
@@ -253,12 +266,12 @@
                                     <div class="inline-flex items-center justify-center space-x-1.5">
                                         @if ($item->foto)
                                             <button type="button"
-                                                    onclick="openPhotoModal('{{ $item->foto_url }}', '{{ addslashes($item->user->name) }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', 'Masuk: {{ substr($item->jam_masuk, 0, 5) }} WIB', '{{ $item->status->label() }}', '{{ $pm ? addslashes($pm['nama']) : '' }}', '{{ $pm ? addslashes($pm['deskripsi']) : '' }}', '{{ $pm ? asset($pm['gambar']) : '' }}', '{{ $pm ? $pm['icon'] : '' }}')"
+                                                    onclick="openPhotoModal('{{ $item->foto_url }}', '{{ addslashes($item->user?->name ?? 'Karyawan') }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', 'Masuk: {{ substr($item->jam_masuk, 0, 5) }} WIB', '{{ $item->status->label() }}', '{{ $pm ? addslashes($pm['nama']) : '' }}', '{{ $pm ? addslashes($pm['deskripsi']) : '' }}', '{{ $pm ? asset($pm['gambar']) : '' }}', '{{ $pm ? $pm['icon'] : '' }}')"
                                                     title="Foto Masuk {{ $pm ? ' - Pose: ' . $pm['nama'] : '' }}"
                                                     class="group inline-block cursor-pointer focus:outline-none text-center">
                                                 <div class="relative inline-block">
                                                     <img src="{{ $item->foto_url }}"
-                                                         alt="Foto Masuk {{ $item->user->name }}"
+                                                         alt="Foto Masuk {{ $item->user?->name ?? 'Karyawan' }}"
                                                          class="w-9 h-9 object-cover rounded-[2px] border border-[#DDD5C7] group-hover:border-[#1F3D2B] transition">
                                                     @if ($pm)
                                                         <span class="absolute -top-1.5 -right-1.5 bg-[#FAF7F2] border border-[#DDD5C7] text-[10px] leading-none rounded-full w-4 h-4 flex items-center justify-center shadow-xs">
@@ -271,12 +284,12 @@
                                         @endif
                                         @if ($item->foto_pulang)
                                             <button type="button"
-                                                    onclick="openPhotoModal('{{ $item->foto_pulang_url }}', '{{ addslashes($item->user->name) }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', 'Pulang: {{ substr($item->jam_pulang, 0, 5) }} WIB', 'Selesai', '{{ $pp ? addslashes($pp['nama']) : '' }}', '{{ $pp ? addslashes($pp['deskripsi']) : '' }}', '{{ $pp ? asset($pp['gambar']) : '' }}', '{{ $pp ? $pp['icon'] : '' }}')"
+                                                    onclick="openPhotoModal('{{ $item->foto_pulang_url }}', '{{ addslashes($item->user?->name ?? 'Karyawan') }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', 'Pulang: {{ substr($item->jam_pulang, 0, 5) }} WIB', 'Selesai', '{{ $pp ? addslashes($pp['nama']) : '' }}', '{{ $pp ? addslashes($pp['deskripsi']) : '' }}', '{{ $pp ? asset($pp['gambar']) : '' }}', '{{ $pp ? $pp['icon'] : '' }}')"
                                                     title="Foto Pulang {{ $pp ? ' - Pose: ' . $pp['nama'] : '' }}"
                                                     class="group inline-block cursor-pointer focus:outline-none text-center">
                                                 <div class="relative inline-block">
                                                     <img src="{{ $item->foto_pulang_url }}"
-                                                         alt="Foto Pulang {{ $item->user->name }}"
+                                                         alt="Foto Pulang {{ $item->user?->name ?? 'Karyawan' }}"
                                                          class="w-9 h-9 object-cover rounded-[2px] border border-[#DDD5C7] group-hover:border-[#1F3D2B] transition">
                                                     @if ($pp)
                                                         <span class="absolute -top-1.5 -right-1.5 bg-[#FAF7F2] border border-[#DDD5C7] text-[10px] leading-none rounded-full w-4 h-4 flex items-center justify-center shadow-xs">
@@ -298,11 +311,44 @@
                                     @endif
                                 </td>
 
+                                {{-- Kolom Info (Keterangan & Bukti Surat Sakit) --}}
+                                <td class="py-3.5 px-4 text-xs">
+                                    @if ($item->keterangan || $item->bukti_sakit)
+                                        <div class="space-y-1 max-w-[200px]">
+                                            @if ($item->keterangan)
+                                                <span class="block text-[11px] font-mono text-[#1B1B18] leading-snug break-words" title="{{ $item->keterangan }}">
+                                                    {{ $item->keterangan }}
+                                                </span>
+                                            @endif
+                                            @if ($item->bukti_sakit)
+                                                @if ($item->isBuktiSakitPdf())
+                                                    <a href="{{ $item->bukti_sakit_url }}"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="inline-flex items-center space-x-1 px-2 py-0.5 text-[10px] font-mono font-semibold border border-[#9A5B13] text-[#9A5B13] bg-[#FDF3E7] hover:bg-[#9A5B13] hover:text-[#FAF7F2] rounded-[2px] transition">
+                                                        <span>📄</span>
+                                                        <span>Surat Sakit (PDF)</span>
+                                                    </a>
+                                                @else
+                                                    <button type="button"
+                                                            onclick="openBuktiSakitModal('{{ $item->bukti_sakit_url }}', '{{ addslashes($item->user?->name ?? 'Karyawan') }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', '{{ addslashes($item->keterangan ?? 'Surat Keterangan Sakit') }}')"
+                                                            class="inline-flex items-center space-x-1 px-2 py-0.5 text-[10px] font-mono font-semibold border border-[#9A5B13] text-[#9A5B13] bg-[#FDF3E7] hover:bg-[#9A5B13] hover:text-[#FAF7F2] rounded-[2px] transition cursor-pointer">
+                                                        <span>🖼️</span>
+                                                        <span>Lihat Surat Sakit</span>
+                                                    </button>
+                                                @endif
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-[11px] font-mono text-[#8E8B82]">—</span>
+                                    @endif
+                                </td>
+
                                 {{-- Aksi Admin (Ubah Status) --}}
                                 @if ($isAdmin)
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <button type="button"
-                                                onclick="openStatusModal({{ $item->id }}, '{{ addslashes($item->user->name) }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', '{{ $item->status->value }}', '{{ addslashes($item->keterangan ?? '') }}', {{ $item->telat_menit }})"
+                                                onclick="openStatusModal({{ $item->id }}, '{{ addslashes($item->user?->name ?? 'Karyawan') }}', '{{ $item->tanggal->translatedFormat('d F Y') }}', '{{ $item->status->value }}', '{{ addslashes($item->keterangan ?? '') }}', {{ $item->telat_menit }}, '{{ $item->bukti_sakit_url ?? '' }}')"
                                                 class="inline-flex items-center px-2 py-1 text-[11px] font-mono font-medium border border-[#DDD5C7] hover:border-[#1F3D2B] hover:text-[#1F3D2B] bg-[#FAF7F2] text-[#57574E] rounded-[2px] transition cursor-pointer"
                                                 title="Ubah Status Absensi">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -315,7 +361,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $isAdmin ? '8' : '7' }}" class="py-8 px-4 text-center font-mono text-xs text-[#57574E]">
+                                <td colspan="{{ $isAdmin ? '9' : '8' }}" class="py-8 px-4 text-center font-mono text-xs text-[#57574E]">
                                     Tidak ada catatan absensi yang sesuai dengan kriteria pencarian.
                                 </td>
                             </tr>
@@ -438,7 +484,7 @@
                         </button>
                     </div>
 
-                    <form id="formUpdateStatus" method="POST" action="" class="space-y-4">
+                    <form id="formUpdateStatus" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         @method('PATCH')
 
@@ -458,6 +504,7 @@
                                     onchange="handleStatusChange(this.value)"
                                     class="w-full bg-[#FAF7F2] border border-[#DDD5C7] text-[#1B1B18] text-sm px-3 py-2 rounded-[2px] transition focus:outline-none focus:ring-1 focus:ring-[#1F3D2B] focus:border-[#1F3D2B]">
                                 <option value="izin">Izin (Disetujui Admin)</option>
+                                <option value="sakit">Sakit</option>
                                 <option value="tepat_waktu">Tepat Waktu</option>
                                 <option value="telat">Telat</option>
                             </select>
@@ -477,6 +524,26 @@
                             />
                         </div>
 
+                        {{-- Input Upload Bukti Surat Sakit (hanya aktif jika Sakit) --}}
+                        <div id="containerBuktiSakitStatus" class="hidden space-y-1.5 p-3 bg-[#FDF3E7] border border-[#9A5B13]/40 rounded-[2px]">
+                            <label for="inputBuktiSakitStatus" class="block font-mono text-xs uppercase tracking-wider text-[#9A5B13] font-semibold">
+                                Upload Bukti Surat Sakit (Opsional)
+                            </label>
+                            <input type="file"
+                                   id="inputBuktiSakitStatus"
+                                   name="bukti_sakit"
+                                   accept="image/jpeg,image/png,image/webp,application/pdf"
+                                   class="w-full text-xs font-mono text-[#1B1B18] file:mr-3 file:py-1.5 file:px-3 file:rounded-[2px] file:border file:border-[#9A5B13] file:bg-[#FAF7F2] file:text-[#9A5B13] file:font-mono file:text-[11px] hover:file:bg-[#9A5B13] hover:file:text-[#FAF7F2] cursor-pointer">
+                            <span class="block text-[10px] font-mono text-[#57574E]">
+                                Format: JPG, PNG, WEBP, atau PDF (maks. 5 MB).
+                            </span>
+                            <div id="existingBuktiSakitLinkContainer" class="hidden pt-1">
+                                <a id="existingBuktiSakitLink" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-mono font-semibold text-[#9A5B13] underline">
+                                    Lihat bukti surat sakit saat ini &rarr;
+                                </a>
+                            </div>
+                        </div>
+
                         {{-- Keterangan / Alasan --}}
                         <div>
                             <label for="inputKeterangan" class="block font-mono text-xs uppercase tracking-wider text-[#1B1B18] mb-1 font-medium">
@@ -486,7 +553,7 @@
                                 id="inputKeterangan"
                                 name="keterangan"
                                 type="text"
-                                placeholder="Contoh: Izin sakit dengan surat dokter / dinas luar"
+                                placeholder="Contoh: Demam tinggi dengan surat dokter / dinas luar"
                             />
                         </div>
 
@@ -505,7 +572,7 @@
             </div>
         </div>
 
-        {{-- MODAL 3: Catat Izin Karyawan Langsung --}}
+        {{-- MODAL 3: Catat Izin / Sakit Karyawan Langsung --}}
         <div id="catatIzinModal"
              class="hidden fixed inset-0 z-50 bg-[#1B1B18]/80 backdrop-blur-xs overflow-y-auto p-2 sm:p-4 md:p-6"
              style="width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; box-sizing: border-box;"
@@ -517,7 +584,7 @@
                     <div class="flex items-center justify-between pb-3 border-b border-[#DDD5C7] mb-4">
                         <div>
                             <span class="text-[10px] font-mono uppercase tracking-widest text-[#57574E] block">Formulir Admin</span>
-                            <h3 class="font-bold text-base text-[#1B1B18]">Catat Izin Karyawan</h3>
+                            <h3 class="font-bold text-base text-[#1B1B18]">Catat Izin / Sakit Karyawan</h3>
                         </div>
                         <button type="button"
                                 onclick="closeCatatIzinModal()"
@@ -526,7 +593,7 @@
                         </button>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.absensi.store-izin') }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.absensi.store-izin') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
 
                         {{-- Pilih Karyawan --}}
@@ -547,10 +614,24 @@
                             </select>
                         </div>
 
-                        {{-- Tanggal Izin --}}
+                        {{-- Pilih Status (Izin atau Sakit) --}}
+                        <div>
+                            <label for="catatStatus" class="block font-mono text-xs uppercase tracking-wider text-[#1B1B18] mb-1 font-medium">
+                                Status Kehadiran
+                            </label>
+                            <select id="catatStatus"
+                                    name="status"
+                                    onchange="handleCatatStatusChange(this.value)"
+                                    class="w-full bg-[#FAF7F2] border border-[#DDD5C7] text-[#1B1B18] text-sm px-3 py-2 rounded-[2px] transition focus:outline-none focus:ring-1 focus:ring-[#1F3D2B] focus:border-[#1F3D2B]">
+                                <option value="izin">Izin</option>
+                                <option value="sakit">Sakit</option>
+                            </select>
+                        </div>
+
+                        {{-- Tanggal --}}
                         <div>
                             <label for="izinTanggal" class="block font-mono text-xs uppercase tracking-wider text-[#1B1B18] mb-1 font-medium">
-                                Tanggal Izin
+                                Tanggal
                             </label>
                             <x-input
                                 id="izinTanggal"
@@ -561,16 +642,31 @@
                             />
                         </div>
 
-                        {{-- Keterangan Izin --}}
+                        {{-- Upload Bukti Surat Sakit (hanya tampil saat memilih Sakit) --}}
+                        <div id="containerBuktiSakitCatat" class="hidden space-y-1.5 p-3 bg-[#FDF3E7] border border-[#9A5B13]/40 rounded-[2px]">
+                            <label for="inputBuktiSakitCatat" class="block font-mono text-xs uppercase tracking-wider text-[#9A5B13] font-semibold">
+                                Upload Bukti Surat Sakit (Opsional)
+                            </label>
+                            <input type="file"
+                                   id="inputBuktiSakitCatat"
+                                   name="bukti_sakit"
+                                   accept="image/jpeg,image/png,image/webp,application/pdf"
+                                   class="w-full text-xs font-mono text-[#1B1B18] file:mr-3 file:py-1.5 file:px-3 file:rounded-[2px] file:border file:border-[#9A5B13] file:bg-[#FAF7F2] file:text-[#9A5B13] file:font-mono file:text-[11px] hover:file:bg-[#9A5B13] hover:file:text-[#FAF7F2] cursor-pointer">
+                            <span class="block text-[10px] font-mono text-[#57574E]">
+                                Format: JPG, PNG, WEBP, atau PDF (maks. 5 MB).
+                            </span>
+                        </div>
+
+                        {{-- Keterangan --}}
                         <div>
                             <label for="izinKeterangan" class="block font-mono text-xs uppercase tracking-wider text-[#1B1B18] mb-1 font-medium">
-                                Keterangan / Alasan Izin
+                                Keterangan / Alasan
                             </label>
                             <x-input
                                 id="izinKeterangan"
                                 name="keterangan"
                                 type="text"
-                                placeholder="Contoh: Sakit / Dinas luar / Urusan keluarga"
+                                placeholder="Contoh: Sakit flu dengan surat dokter / Urusan keluarga"
                             />
                         </div>
 
@@ -581,7 +677,7 @@
                                 Batal
                             </button>
                             <x-button type="submit" variant="primary" class="py-2 px-4">
-                                Simpan Data Izin
+                                Simpan Data
                             </x-button>
                         </div>
                     </form>
@@ -589,6 +685,43 @@
             </div>
         </div>
     @endif
+
+    {{-- MODAL 4: Preview Bukti Surat Sakit --}}
+    <div id="buktiSakitLightboxModal"
+         class="hidden fixed inset-0 z-50 bg-[#1B1B18]/80 backdrop-blur-xs overflow-y-auto p-2 sm:p-4 md:p-6"
+         style="width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; box-sizing: border-box;"
+         onclick="closeBuktiSakitModal(event)">
+        <div class="min-h-full w-full max-w-full flex items-center justify-center p-1 sm:p-2 box-border">
+            <div class="bg-[#FAF7F2] border border-[#DDD5C7] w-full rounded-[2px] overflow-hidden p-4 sm:p-5 shadow-2xl relative my-auto min-w-0 box-border"
+                 style="max-width: calc(100vw - 24px); width: 100%; max-width: 600px; box-sizing: border-box;"
+                 onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#DDD5C7] mb-3">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-[#9A5B13] block">Bukti Surat Sakit</span>
+                        <h3 id="buktiSakitEmployeeName" class="font-bold text-sm sm:text-base text-[#1B1B18] truncate"></h3>
+                        <p id="buktiSakitMetaInfo" class="text-[11px] font-mono text-[#57574E] mt-0.5 truncate"></p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <a id="buktiSakitOriginalLink"
+                           href="#"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="text-xs font-mono px-2.5 py-1 border border-[#1F3D2B] text-[#1F3D2B] bg-[#E5EEE8] hover:bg-[#1F3D2B] hover:text-[#FAF7F2] rounded-[2px] transition">
+                            Buka Penuh
+                        </a>
+                        <button type="button"
+                                onclick="closeBuktiSakitModal()"
+                                class="text-xs font-mono px-2.5 py-1 border border-[#DDD5C7] hover:border-[#C2542D] hover:text-[#C2542D] text-[#57574E] bg-[#FAF7F2] rounded-[2px] cursor-pointer">
+                            ✕ Tutup
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full bg-[#F4EFE6] border border-[#DDD5C7] rounded-[2px] overflow-hidden flex items-center justify-center p-2">
+                    <img id="buktiSakitPreviewImg" src="" alt="Bukti Surat Sakit" class="max-h-[70vh] w-auto object-contain block">
+                </div>
+            </div>
+        </div>
+    </div>
     @endpush
 
     @push('scripts')
@@ -657,8 +790,8 @@
             document.body.style.overflow = '';
         }
 
-        // Modal Ubah Status (Admin)
-        function openStatusModal(id, name, date, currentStatus, keterangan, telatMenit) {
+        // Modal Ubah Status (Admin / Superadmin)
+        function openStatusModal(id, name, date, currentStatus, keterangan, telatMenit, buktiSakitUrl) {
             const modal = ensureModalInBody('statusModal');
             const form = document.getElementById('formUpdateStatus');
             form.action = '/admin/absensi/' + id + '/status';
@@ -667,6 +800,21 @@
             document.getElementById('selectStatus').value = currentStatus;
             document.getElementById('inputKeterangan').value = keterangan || '';
             document.getElementById('inputTelatMenit').value = telatMenit || 0;
+
+            const fileInput = document.getElementById('inputBuktiSakitStatus');
+            if (fileInput) fileInput.value = '';
+
+            const existingContainer = document.getElementById('existingBuktiSakitLinkContainer');
+            const existingLink = document.getElementById('existingBuktiSakitLink');
+            if (existingContainer && existingLink) {
+                if (buktiSakitUrl) {
+                    existingLink.href = buktiSakitUrl;
+                    existingContainer.classList.remove('hidden');
+                } else {
+                    existingLink.href = '#';
+                    existingContainer.classList.add('hidden');
+                }
+            }
 
             handleStatusChange(currentStatus);
             document.body.classList.add('overflow-hidden');
@@ -681,17 +829,33 @@
         }
 
         function handleStatusChange(status) {
-            const container = document.getElementById('containerTelatMenit');
+            const containerTelat = document.getElementById('containerTelatMenit');
             if (status === 'telat') {
-                container.classList.remove('hidden');
+                containerTelat.classList.remove('hidden');
             } else {
-                container.classList.add('hidden');
+                containerTelat.classList.add('hidden');
+            }
+
+            const containerSakit = document.getElementById('containerBuktiSakitStatus');
+            if (containerSakit) {
+                if (status === 'sakit') {
+                    containerSakit.classList.remove('hidden');
+                } else {
+                    containerSakit.classList.add('hidden');
+                }
             }
         }
 
-        // Modal Catat Izin Langsung (Admin)
+        // Modal Catat Izin / Sakit Langsung (Admin / Superadmin)
         function openCatatIzinModal() {
             const modal = ensureModalInBody('catatIzinModal');
+            const statusSelect = document.getElementById('catatStatus');
+            if (statusSelect) {
+                statusSelect.value = 'izin';
+                handleCatatStatusChange('izin');
+            }
+            const fileInput = document.getElementById('inputBuktiSakitCatat');
+            if (fileInput) fileInput.value = '';
             document.body.classList.add('overflow-hidden');
             document.body.style.overflow = 'hidden';
             modal.classList.remove('hidden');
@@ -703,10 +867,45 @@
             document.body.style.overflow = '';
         }
 
+        function handleCatatStatusChange(status) {
+            const containerSakit = document.getElementById('containerBuktiSakitCatat');
+            if (containerSakit) {
+                if (status === 'sakit') {
+                    containerSakit.classList.remove('hidden');
+                } else {
+                    containerSakit.classList.add('hidden');
+                }
+            }
+        }
+
+        // Modal Preview Bukti Surat Sakit
+        function openBuktiSakitModal(url, name, date, keterangan) {
+            const modal = ensureModalInBody('buktiSakitLightboxModal');
+            document.getElementById('buktiSakitEmployeeName').textContent = name;
+            document.getElementById('buktiSakitMetaInfo').textContent = date + (keterangan ? ' • ' + keterangan : '');
+            document.getElementById('buktiSakitPreviewImg').src = url;
+            document.getElementById('buktiSakitOriginalLink').href = url;
+            document.body.classList.add('overflow-hidden');
+            document.body.style.overflow = 'hidden';
+            modal.classList.remove('hidden');
+        }
+
+        function closeBuktiSakitModal(event) {
+            const modal = document.getElementById('buktiSakitLightboxModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+            const img = document.getElementById('buktiSakitPreviewImg');
+            if (img) img.src = '';
+            document.body.classList.remove('overflow-hidden');
+            document.body.style.overflow = '';
+        }
+
         // Global ESC key listener to close modals
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closePhotoModal();
+                closeBuktiSakitModal();
                 if (document.getElementById('statusModal')) {
                     closeStatusModal();
                 }

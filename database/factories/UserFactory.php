@@ -32,8 +32,24 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => Role::Karyawan,
+            'gaji_pokok' => 3000000,
+            'uang_harian' => 50000,
+            'bonus_produksi' => 200000,
+            'kerajinan' => 150000,
+            'tunjangan_kesehatan_keluarga' => 250000,
+            'tunjangan_bpjs' => 150000,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Set role sebagai superadmin.
+     */
+    public function superadmin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Superadmin,
+        ]);
     }
 
     /**

@@ -73,11 +73,17 @@ class RekapTest extends TestCase
         });
     }
 
-    public function test_rekap_menghitung_ringkasan_izin_dan_menampilkannya(): void
+    public function test_rekap_menghitung_ringkasan_izin_sakit_dan_menampilkannya_di_kolom_info(): void
     {
-        $admin = User::factory()->admin()->create();
-        $karyawan = User::factory()->karyawan()->create();
+        $admin = User::factory()->admin()->create(['name' => 'Admin Rekap']);
+        $karyawan = User::factory()->karyawan()->create(['name' => 'Budi Karyawan']);
 
+        // Admin sendiri juga bisa melihat absensinya sendiri bersama seluruh karyawan
+        Absensi::factory()->create([
+            'user_id' => $admin->id,
+            'tanggal' => '2026-10-26',
+            'status' => StatusAbsensi::TepatWaktu,
+        ]);
         Absensi::factory()->create([
             'user_id' => $karyawan->id,
             'tanggal' => '2026-10-27',
@@ -87,20 +93,29 @@ class RekapTest extends TestCase
             'user_id' => $karyawan->id,
             'tanggal' => '2026-10-28',
         ]);
-        Absensi::factory()->izin('Sakit Flu')->create([
+        Absensi::factory()->izin('Urusan Keluarga')->create([
             'user_id' => $karyawan->id,
             'tanggal' => '2026-10-29',
+        ]);
+        Absensi::factory()->sakit('Sakit Flu', 'bukti_sakit/surat_flu.jpg')->create([
+            'user_id' => $karyawan->id,
+            'tanggal' => '2026-10-30',
         ]);
 
         $response = $this->actingAs($admin)->get(route('rekap.index'));
 
         $response->assertStatus(200);
         $response->assertViewHas('ringkasan', function ($ringkasan) {
-            return $ringkasan['total_hadir'] === 2
+            return $ringkasan['total_hadir'] === 3
                 && $ringkasan['total_izin'] === 1
+                && $ringkasan['total_sakit'] === 1
                 && $ringkasan['total_telat'] === 1;
         });
+        $response->assertSee('Admin Rekap');
+        $response->assertSee('Budi Karyawan');
+        $response->assertSee('Urusan Keluarga');
         $response->assertSee('Sakit Flu');
-        $response->assertSee('Izin');
+        $response->assertSee('Lihat Surat Sakit');
+        $response->assertSee('Info');
     }
 }

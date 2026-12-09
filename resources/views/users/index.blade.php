@@ -173,7 +173,11 @@
                                             {{ $user->email ?? '—' }}
                                         </td>
                                         <td class="py-3 px-2.5 sm:px-4 whitespace-nowrap">
-                                            @if ($user->role === \App\Enums\Role::Admin)
+                                            @if ($user->role === \App\Enums\Role::Superadmin)
+                                                <span class="inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider border border-[#1B1B18] text-[#FAF7F2] bg-[#1B1B18] rounded-[2px]">
+                                                    Superadmin
+                                                </span>
+                                            @elseif ($user->role === \App\Enums\Role::Admin)
                                                 <span class="inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider border border-[#1F3D2B] text-[#1F3D2B] bg-[#E5EEE8] rounded-[2px]">
                                                     Admin
                                                 </span>
